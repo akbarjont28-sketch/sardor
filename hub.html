@@ -1,0 +1,257 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS AI Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body {
+  background: #080b16;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+.glass {
+  background: rgba(24,30,52,.75);
+  border: 1px solid #293451;
+  border-radius: 18px;
+}
+.neon {
+  box-shadow: 0 0 25px rgba(99,102,241,.15);
+}
+button { transition: .2s; }
+button:hover { transform: translateY(-2px); }
+</style>
+</head>
+
+<body class="min-h-screen">
+
+<div class="flex min-h-screen">
+
+<!-- SIDEBAR -->
+<aside class="hidden md:block w-64 p-6 border-r border-slate-800">
+  <h1 class="text-2xl font-bold text-indigo-400 mb-10">
+    ⚡ NEXUS
+  </h1>
+
+  <nav class="space-y-3">
+    <button onclick="showPage('home')" class="w-full text-left p-3 rounded-xl bg-indigo-600">🏠 Dashboard</button>
+    <button onclick="showPage('tasks')" class="w-full text-left p-3 rounded-xl hover:bg-slate-800">📋 Vazifalar</button>
+    <button onclick="showPage('notes')" class="w-full text-left p-3 rounded-xl hover:bg-slate-800">📝 Eslatmalar</button>
+  </nav>
+
+  <div class="mt-20 glass p-4">
+    <p class="text-indigo-400 font-bold">NEXUS PRO</p>
+    <p class="text-xs text-slate-400 mt-2">O'z dunyoingni boshqar!</p>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="flex-1 p-5 md:p-10">
+
+<header class="flex justify-between items-center mb-10">
+  <div>
+    <p class="text-slate-400 text-sm">Xush kelibsan!</p>
+    <h2 class="text-3xl font-bold">Dashboard 🚀</h2>
+  </div>
+  <div class="glass px-4 py-3 text-indigo-300" id="clock">
+    00:00:00
+  </div>
+</header>
+
+<!-- HOME -->
+<section id="home">
+
+<div class="glass neon p-7 mb-7">
+  <p class="text-indigo-400 mb-2">NEXUS SYSTEM</p>
+  <h2 class="text-3xl font-bold mb-3">
+    Kelajagingni boshqar!
+  </h2>
+  <p class="text-slate-400">
+    Barcha ishlaringni bitta joydan nazorat qil.
+  </p>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+  <div class="glass p-6">
+    <p class="text-slate-400">Jami vazifalar</p>
+    <h2 id="total" class="text-4xl font-bold mt-3">0</h2>
+  </div>
+  <div class="glass p-6">
+    <p class="text-slate-400">Bajarilgan</p>
+    <h2 id="done" class="text-4xl font-bold mt-3 text-green-400">0</h2>
+  </div>
+  <div class="glass p-6">
+    <p class="text-slate-400">Qolgan</p>
+    <h2 id="left" class="text-4xl font-bold mt-3 text-yellow-400">0</h2>
+  </div>
+</div>
+
+<div class="glass p-6">
+  <h3 class="text-xl font-bold mb-4">📊 Faollik</h3>
+  <div class="w-full bg-slate-800 rounded-full h-4">
+    <div id="progress" class="bg-indigo-500 h-4 rounded-full" style="width:0%"></div>
+  </div>
+  <p id="percent" class="text-slate-400 mt-3">0% bajarildi</p>
+</div>
+
+</section>
+
+<!-- TASKS -->
+<section id="tasks" class="hidden">
+  <h2 class="text-2xl font-bold mb-5">📋 Vazifalar</h2>
+
+  <div class="glass p-5 mb-5">
+    <div class="flex gap-2">
+      <input id="taskInput"
+        class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl p-3 outline-none"
+        placeholder="Yangi vazifa...">
+      <button onclick="addTask()"
+        class="bg-indigo-600 px-5 rounded-xl">Qo'shish</button>
+    </div>
+  </div>
+
+  <div id="taskList" class="space-y-3"></div>
+</section>
+
+<!-- NOTES -->
+<section id="notes" class="hidden">
+  <h2 class="text-2xl font-bold mb-5">📝 Eslatmalar</h2>
+
+  <div class="glass p-5">
+    <textarea id="noteInput"
+      class="w-full h-40 bg-slate-900 rounded-xl p-4 outline-none"
+      placeholder="Bu yerga eslatmalaringni yoz..."></textarea>
+    <button onclick="saveNote()"
+      class="bg-indigo-600 rounded-xl px-6 py-3 mt-4">
+      Saqlash
+    </button>
+    <p id="noteStatus" class="text-green-400 mt-3"></p>
+  </div>
+</section>
+
+<footer class="text-center text-slate-600 mt-12 text-sm">
+  NEXUS AI © 2026 | Created with ❤️
+</footer>
+
+</main>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("nexusTasks") || "[]");
+
+function showPage(page) {
+  ["home","tasks","notes"].forEach(p => {
+    document.getElementById(p).classList.toggle(
+      "hidden", p !== page
+    );
+  });
+  if(page === "tasks") renderTasks();
+  updateStats();
+}
+
+function saveTasks() {
+  localStorage.setItem("nexusTasks", JSON.stringify(tasks));
+  updateStats();
+}
+
+function addTask() {
+  const input = document.getElementById("taskInput");
+  const value = input.value.trim();
+
+  if(!value) return alert("Vazifani yoz!");
+
+  tasks.push({
+    id: Date.now(),
+    title: value,
+    done: false
+  });
+
+  input.value = "";
+  saveTasks();
+  renderTasks();
+}
+
+function toggleTask(id) {
+  tasks = tasks.map(t =>
+    t.id === id ? {...t, done: !t.done} : t
+  );
+  saveTasks();
+  renderTasks();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks();
+  renderTasks();
+}
+
+function renderTasks() {
+  const list = document.getElementById("taskList");
+  list.innerHTML = "";
+
+  tasks.forEach(task => {
+    const item = document.createElement("div");
+    item.className = "glass p-4 flex items-center gap-3";
+
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = task.done;
+    check.className = "w-5 h-5 accent-indigo-500";
+    check.addEventListener("change", () => toggleTask(task.id));
+
+    const title = document.createElement("span");
+    title.className = "flex-1 break-all " +
+      (task.done ? "line-through text-slate-500" : "");
+    title.textContent = task.title;
+
+    const del = document.createElement("button");
+    del.textContent = "🗑️";
+    del.addEventListener("click", () => deleteTask(task.id));
+
+    item.append(check, title, del);
+    list.appendChild(item);
+  });
+
+  if(!tasks.length) {
+    list.textContent = "Hozircha vazifalar yo'q.";
+  }
+}
+
+function updateStats() {
+  const done = tasks.filter(t => t.done).length;
+  const total = tasks.length;
+  const percent = total ? Math.round(done / total * 100) : 0;
+
+  document.getElementById("total").textContent = total;
+  document.getElementById("done").textContent = done;
+  document.getElementById("left").textContent = total-done;
+  document.getElementById("progress").style.width = percent+"%";
+  document.getElementById("percent").textContent =
+    percent+"% bajarildi";
+}
+
+function saveNote() {
+  const value = document.getElementById("noteInput").value;
+  localStorage.setItem("nexusNote", value);
+  document.getElementById("noteStatus").textContent =
+    "✅ Eslatma saqlandi!";
+}
+
+document.getElementById("noteInput").value =
+  localStorage.getItem("nexusNote") || "";
+
+function updateClock() {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString("uz-UZ");
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+renderTasks();
+updateStats();
+</script>
+
+</body>
+</html>
